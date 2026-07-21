@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IslemGozu.Application/IslemGozu.Application.csproj" />
+    <Project Path="src/IslemGozu.Domain/IslemGozu.Domain.csproj" />
+    <Project Path="src/IslemGozu.Infrastructure/IslemGozu.Infrastructure.csproj" />
+    <Project Path="src/IslemGozu.Startup/IslemGozu.Startup.csproj" />
+    <Project Path="src/IslemGozu.WebApi/IslemGozu.WebApi.csproj" />
+  </Folder>
+</Solution>
