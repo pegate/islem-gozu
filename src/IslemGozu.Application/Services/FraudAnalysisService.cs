@@ -8,6 +8,8 @@ public class FraudAnalysisService : IFraudAnalysisService
     private readonly ITransactionRepository _repository;
     private readonly IRuleEngine _ruleEngine;
 
+    private const int LookbackDays = 30;
+
     public FraudAnalysisService(ITransactionRepository repository, IRuleEngine ruleEngine)
     {
         _repository = repository;
@@ -16,10 +18,11 @@ public class FraudAnalysisService : IFraudAnalysisService
 
     public async Task<List<SuspiciousTransactionDto>> AnalyzeAllAsync()
     {
-        var allTransactions = await _repository.GetAllAsync();
+        var fromDate = DateTime.Now.AddDays(-LookbackDays);
+        var recentTransactions = await _repository.GetSinceAsync(fromDate);
         var suspiciousList = new List<SuspiciousTransactionDto>();
 
-        foreach (var cardGroup in allTransactions.GroupBy(t => t.CardNumber))
+        foreach (var cardGroup in recentTransactions.GroupBy(t => t.CardNumber))
         {
             foreach (var transaction in cardGroup)
             {

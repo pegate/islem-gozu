@@ -10,4 +10,10 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<Transaction> Transactions => Set<Transaction>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Transaction>()
+            .HasIndex(t => new { t.CardNumber, t.TransactionDate });
+    }
 }

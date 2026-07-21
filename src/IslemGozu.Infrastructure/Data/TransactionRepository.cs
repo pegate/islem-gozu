@@ -13,9 +13,10 @@ public class TransactionRepository : ITransactionRepository
         _context = context;
     }
 
-    public async Task<List<Transaction>> GetAllAsync()
+    public async Task<List<Transaction>> GetSinceAsync(DateTime fromDate)
     {
         return await _context.Transactions
+            .Where(t => t.TransactionDate >= fromDate)
             .OrderBy(t => t.TransactionDate)
             .ToListAsync();
     }
