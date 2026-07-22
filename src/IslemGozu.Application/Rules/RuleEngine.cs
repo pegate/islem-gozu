@@ -22,7 +22,7 @@ public class RuleEngine : IRuleEngine
         {
             var result = rule.Evaluate(transaction, cardHistory);
 
-            if (result.IsSuspicious)
+            if (result.IsTriggered)
             {
                 results.Add(result);
             }

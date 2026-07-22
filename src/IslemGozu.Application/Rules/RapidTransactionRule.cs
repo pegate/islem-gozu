@@ -26,10 +26,18 @@ public class RapidTransactionRule : IFraudRule
 
         var distinctMerchants = recent.Select(t => t.MerchantName).Distinct().Count();
 
+        var score = recent.Count switch
+        {
+            >= 8 => 0.9,
+            >= 6 => 0.75,
+            _ => 0.5   // 5 islem (MaxTransactionCount=4 ustu)
+        };
+
         return FraudCheckResult.Suspicious(
             RuleId,
             "RAPID_TRANSACTION_BURST",
             $"Son {TimeWindowMinutes} dakikada {recent.Count} islem yapilmis " +
-            $"({distinctMerchants} farkli uye is yeri).");
+            $"({distinctMerchants} farkli uye is yeri).",
+            score);
     }
 }

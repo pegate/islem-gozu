@@ -20,8 +20,9 @@ builder.Services.AddScoped<IFraudAnalysisService, FraudAnalysisService>();
 
 // WebApi projesindeki controller'ları tanı
 builder.Services.AddControllers()
-    .AddApplicationPart(typeof(IslemGozu.WebApi.Controllers.HealthController).Assembly);
-
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(
+            new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
 var app = builder.Build();

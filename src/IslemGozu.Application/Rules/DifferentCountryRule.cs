@@ -30,6 +30,7 @@ public class DifferentCountryRule : IFraudRule
             RuleId,
             "DIFFERENT_COUNTRY_SHORT_TIME",
             $"Kart {minutes:F0} dakika once {conflicting.Country} ulkesinde islem yapmis, " +
-            $"simdi {transaction.Country} ulkesinde.");
+            $"simdi {transaction.Country} ulkesinde.",
+            0.9);
     }
 }

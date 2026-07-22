@@ -1,5 +1,6 @@
 using IslemGozu.Application.Interfaces;
 using IslemGozu.Application.Models;
+using IslemGozu.Domain.Entities;
 
 namespace IslemGozu.Application.Services;
 
@@ -28,19 +29,27 @@ public class FraudAnalysisService : IFraudAnalysisService
             {
                 var triggered = _ruleEngine.Evaluate(transaction, cardGroup).ToList();
 
-                if (triggered.Count > 0)
+                var combinedScore = FraudDecisionPolicy.CombineScores(triggered);
+                var decision = FraudDecisionPolicy.Decide(combinedScore);
+
+                // Karar "Approve" ise (risk düşük) listeye ekleme, sadece riskli olanları raporla
+                if (decision == FraudDecision.Approve)
                 {
-                    suspiciousList.Add(new SuspiciousTransactionDto
-                    {
-                        TransactionId = transaction.Id,
-                        CardNumber = transaction.CardNumber,
-                        Amount = transaction.Amount,
-                        Country = transaction.Country,
-                        MerchantName = transaction.MerchantName,
-                        TransactionDate = transaction.TransactionDate,
-                        TriggeredRules = triggered
-                    });
+                    continue;
                 }
+
+                suspiciousList.Add(new SuspiciousTransactionDto
+                {
+                    TransactionId = transaction.Id,
+                    CardNumber = transaction.CardNumber,
+                    Amount = transaction.Amount,
+                    Country = transaction.Country,
+                    MerchantName = transaction.MerchantName,
+                    TransactionDate = transaction.TransactionDate,
+                    RiskScore = combinedScore,
+                    Decision = decision,
+                    TriggeredRules = triggered
+                });
             }
         }
 

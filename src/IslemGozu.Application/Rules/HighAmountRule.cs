@@ -7,7 +7,6 @@ public class HighAmountRule : IFraudRule
 {
     public string RuleId => "RULE-002";
 
-    private const decimal ThresholdMultiplier = 5m;
     private const int MinimumHistoryCount = 3;
 
     public FraudCheckResult Evaluate(Transaction transaction, IEnumerable<Transaction> cardHistory)
@@ -23,7 +22,22 @@ public class HighAmountRule : IFraudRule
 
         var average = previous.Average(t => t.Amount);
 
-        if (average <= 0 || transaction.Amount < average * ThresholdMultiplier)
+        if (average <= 0)
+        {
+            return FraudCheckResult.Empty;
+        }
+
+        var ratio = transaction.Amount / average;
+
+        var score = ratio switch
+        {
+            >= 10m => 0.9,
+            >= 5m => 0.75,
+            >= 3m => 0.5,
+            _ => 0.0
+        };
+
+        if (score == 0.0)
         {
             return FraudCheckResult.Empty;
         }
@@ -32,6 +46,7 @@ public class HighAmountRule : IFraudRule
             RuleId,
             "AMOUNT_EXCEEDS_AVERAGE",
             $"Islem tutari {transaction.Amount:F2}, kartin ortalamasi {average:F2} " +
-            $"(ortalamanin {transaction.Amount / average:F1} kati).");
+            $"(ortalamanin {ratio:F1} kati).",
+            score);
     }
 }

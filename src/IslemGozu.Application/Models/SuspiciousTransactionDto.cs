@@ -10,5 +10,9 @@ public class SuspiciousTransactionDto
     public string Country { get; set; } = string.Empty;
     public string MerchantName { get; set; } = string.Empty;
     public DateTime TransactionDate { get; set; }
+
+    public double RiskScore { get; set; }
+    public FraudDecision Decision { get; set; }
+
     public List<FraudCheckResult> TriggeredRules { get; set; } = new();
 }
