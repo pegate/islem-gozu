@@ -21,10 +21,10 @@ public class ModuleInstaller : IModuleInstaller
         services.AddScoped<ITransactionSeeder, TransactionSeeder>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
 
-        // ---- AI (NVIDIA, OpenAI-uyumlu) ----
-        var apiKey = configuration["Nvidia:ApiKey"]!;
-        var baseUrl = configuration["Nvidia:BaseUrl"]!;
-        var model = configuration["Nvidia:Model"]!;
+        // ---- AI (OpenAI-uyumlu saglayici) ----
+        var apiKey = configuration["Ai:ApiKey"]!;
+        var baseUrl = configuration["Ai:BaseUrl"]!;
+        var model = configuration["Ai:Model"]!;
 
         services.AddSingleton<IChatClient>(_ =>
             new OpenAI.OpenAIClient(

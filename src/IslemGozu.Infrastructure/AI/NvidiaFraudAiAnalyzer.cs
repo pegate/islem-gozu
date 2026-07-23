@@ -99,7 +99,8 @@ public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
 
         var options = new ChatOptions
         {
-            Tools = [getCardHistory]
+            Tools = [getCardHistory],
+            Temperature = 0.1f
         };
 
         try
