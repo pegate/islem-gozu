@@ -64,6 +64,13 @@ public class TransactionSeeder : ITransactionSeeder
         transactions.Add(NewTx(card5, 900.00m, "TRY", "TR", "Online Game Store",
             new DateTime(2026, 7, 11, 3, 15, 0)));
 
+        // KART 6 - MESRU SEYAHAT: TR -> DE ama 8 saat arayla (rahat yetisir)
+        var card6 = "4666666666666666";
+        transactions.Add(NewTx(card6, 240.00m, "TRY", "TR", "Istanbul Duty Free",
+            new DateTime(2026, 7, 10, 8, 0, 0)));
+        transactions.Add(NewTx(card6, 310.00m, "EUR", "DE", "Berlin Hotel",
+            new DateTime(2026, 7, 10, 16, 0, 0)));
+
         _context.Transactions.AddRange(transactions);
         await _context.SaveChangesAsync();
 
