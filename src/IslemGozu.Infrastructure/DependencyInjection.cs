@@ -31,7 +31,10 @@ public class ModuleInstaller : IModuleInstaller
                 new System.ClientModel.ApiKeyCredential(apiKey),
                 new OpenAI.OpenAIClientOptions { Endpoint = new Uri(baseUrl) })
             .GetChatClient(model)
-            .AsIChatClient());
+            .AsIChatClient()
+            .AsBuilder()
+            .UseFunctionInvocation()
+            .Build());
 
         services.AddScoped<IFraudAiAnalyzer, NvidiaFraudAiAnalyzer>();
     }

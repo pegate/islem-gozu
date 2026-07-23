@@ -20,4 +20,13 @@ public class TransactionRepository : ITransactionRepository
             .OrderBy(t => t.TransactionDate)
             .ToListAsync();
     }
+
+    public async Task<List<Transaction>> GetByCardAsync(string cardNumber, int limit = 20)
+    {
+        return await _context.Transactions
+            .Where(t => t.CardNumber == cardNumber)
+            .OrderByDescending(t => t.TransactionDate)
+            .Take(limit)
+            .ToListAsync();
+    }
 }
