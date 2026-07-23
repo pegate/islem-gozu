@@ -5,7 +5,7 @@ using Microsoft.Extensions.AI;
 
 namespace IslemGozu.Infrastructure.Ai;
 
-public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
+public sealed class LlmFraudAiAnalyzer : IFraudAiAnalyzer
 {
     private readonly IChatClient _chatClient;
     private readonly ITransactionRepository _repository;
@@ -13,7 +13,7 @@ public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
     private const int TimeoutSeconds = 60;
     private const double NeutralScore = 0.5;
 
-    public NvidiaFraudAiAnalyzer(
+    public LlmFraudAiAnalyzer(
         IChatClient chatClient,
         ITransactionRepository repository)
     {

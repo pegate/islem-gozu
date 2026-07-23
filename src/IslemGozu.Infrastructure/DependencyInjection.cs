@@ -36,6 +36,6 @@ public class ModuleInstaller : IModuleInstaller
             .UseFunctionInvocation()
             .Build());
 
-        services.AddScoped<IFraudAiAnalyzer, NvidiaFraudAiAnalyzer>();
+        services.AddScoped<IFraudAiAnalyzer, LlmFraudAiAnalyzer>();
     }
 }
