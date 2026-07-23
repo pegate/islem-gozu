@@ -15,4 +15,7 @@ public class SuspiciousTransactionDto
     public FraudDecision Decision { get; set; }
 
     public List<FraudCheckResult> TriggeredRules { get; set; } = new();
+
+    // AI'ın ikinci görüşü — null ise AI'a sorulmadı (sadece Review olanlara sorulur)
+    public FraudAiVerdict? AiVerdict { get; set; }
 }

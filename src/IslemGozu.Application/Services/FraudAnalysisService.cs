@@ -8,13 +8,18 @@ public class FraudAnalysisService : IFraudAnalysisService
 {
     private readonly ITransactionRepository _repository;
     private readonly IRuleEngine _ruleEngine;
+    private readonly IFraudAiAnalyzer _aiAnalyzer;
 
     private const int LookbackDays = 30;
 
-    public FraudAnalysisService(ITransactionRepository repository, IRuleEngine ruleEngine)
+    public FraudAnalysisService(
+        ITransactionRepository repository,
+        IRuleEngine ruleEngine,
+        IFraudAiAnalyzer aiAnalyzer)
     {
         _repository = repository;
         _ruleEngine = ruleEngine;
+        _aiAnalyzer = aiAnalyzer;
     }
 
     public async Task<List<SuspiciousTransactionDto>> AnalyzeAllAsync()
@@ -38,7 +43,7 @@ public class FraudAnalysisService : IFraudAnalysisService
                     continue;
                 }
 
-                suspiciousList.Add(new SuspiciousTransactionDto
+                var dto = new SuspiciousTransactionDto
                 {
                     TransactionId = transaction.Id,
                     CardNumber = transaction.CardNumber,
@@ -49,7 +54,15 @@ public class FraudAnalysisService : IFraudAnalysisService
                     RiskScore = combinedScore,
                     Decision = decision,
                     TriggeredRules = triggered
-                });
+                };
+
+                // Sadece Review (gri alan) olanları AI'a sor. Reject zaten kesin.
+                if (decision == FraudDecision.Review)
+                {
+                    dto.AiVerdict = await _aiAnalyzer.AnalyzeAsync(dto);
+                }
+
+                suspiciousList.Add(dto);
             }
         }
 
