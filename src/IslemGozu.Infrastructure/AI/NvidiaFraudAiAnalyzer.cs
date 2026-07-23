@@ -9,6 +9,9 @@ public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
 {
     private readonly IChatClient _chatClient;
 
+    private const int TimeoutSeconds = 20;
+    private const double NeutralScore = 0.5;
+
     public NvidiaFraudAiAnalyzer(IChatClient chatClient)
     {
         _chatClient = chatClient;
@@ -27,11 +30,11 @@ public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
             ÖNEMLİ KURALLAR:
             - Şüphelenmekte cömert ol, aklamakta cimri ol. Emin değilsen "Uncertain" de.
             - Bir işlemi asla kesin "temiz" ilan etmek için baskı hissetme; şüphen varsa bunu belirt.
-            - Elinde olmayan bilgiyi UYDURMA. Sadana verilen verilere dayan.
+            - Elinde olmayan bilgiyi UYDURMA. Sana verilen verilere dayan.
             - Cevabını SADECE aşağıdaki JSON formatında ver, başka hiçbir şey yazma:
 
             {
-              "riskScore": <0-100 arası tam sayı>,
+              "riskScore": <0.0 ile 1.0 arası ondalık sayı>,
               "recommendation": "<Approve | Reject | Uncertain>",
               "reasoning": "<kısa Türkçe gerekçe>"
             }
@@ -48,7 +51,7 @@ public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
             - Ülke: {transaction.Country}
             - Merchant: {transaction.MerchantName}
             - Tarih: {transaction.TransactionDate:u}
-            - Kural motoru risk puanı: {transaction.RiskScore}
+            - Kural motoru risk puanı (0.0-1.0): {transaction.RiskScore}
             - Tetiklenen kurallar: {triggeredRules}
 
             Bu işlemi değerlendir.
@@ -60,19 +63,36 @@ public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
             new(ChatRole.User, userPrompt)
         };
 
-        var response = await _chatClient.GetResponseAsync(
-            messages,
-            cancellationToken: cancellationToken);
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(TimeoutSeconds));
 
-        return ParseVerdict(response.Text);
+            var response = await _chatClient.GetResponseAsync(
+                messages,
+                cancellationToken: timeoutCts.Token);
+
+            return ParseVerdict(response.Text);
+        }
+        catch (OperationCanceledException)
+        {
+            return new FraudAiVerdict(NeutralScore, FraudAiRecommendation.Uncertain,
+                "AI zaman asimina ugradi, degerlendirme yapilamadi.");
+        }
+        catch (Exception ex)
+        {
+            return new FraudAiVerdict(NeutralScore, FraudAiRecommendation.Uncertain,
+                $"AI servisine ulasilamadi ({ex.GetType().Name}).");
+        }
     }
 
     private static FraudAiVerdict ParseVerdict(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
-            return new FraudAiVerdict(50, FraudAiRecommendation.Uncertain, "AI boş cevap döndü.");
+            return new FraudAiVerdict(NeutralScore, FraudAiRecommendation.Uncertain,
+                "AI bos cevap dondu.");
 
-        // Model bazen JSON'u ```json ... ``` içine sarar, temizleyelim
+        // Model bazen JSON'u ```json ... ``` icine sarar, temizleyelim
         var json = raw.Trim();
         var start = json.IndexOf('{');
         var end = json.LastIndexOf('}');
@@ -84,9 +104,12 @@ public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 
-            var score = root.TryGetProperty("riskScore", out var s) ? s.GetInt32() : 50;
+            var score = root.TryGetProperty("riskScore", out var s) ? s.GetDouble() : NeutralScore;
             var recText = root.TryGetProperty("recommendation", out var r) ? r.GetString() : "Uncertain";
             var reasoning = root.TryGetProperty("reasoning", out var re) ? re.GetString() : "";
+
+            // AI 1.0'dan buyuk ya da negatif deger dondurebilir, guvenli araliga cek
+            score = Math.Clamp(score, 0.0, 1.0);
 
             var recommendation = recText switch
             {
@@ -99,8 +122,8 @@ public sealed class NvidiaFraudAiAnalyzer : IFraudAiAnalyzer
         }
         catch
         {
-            return new FraudAiVerdict(50, FraudAiRecommendation.Uncertain,
-                "AI cevabı çözümlenemedi: " + raw);
+            return new FraudAiVerdict(NeutralScore, FraudAiRecommendation.Uncertain,
+                "AI cevabi cozumlenemedi.");
         }
     }
 }

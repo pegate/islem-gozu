@@ -4,11 +4,11 @@ public enum FraudAiRecommendation
 {
     Approve,      // AI: temiz
     Reject,       // AI: fraud
-    Uncertain     // AI de emin değil
+    Uncertain     // AI de emin degil
 }
 
 public sealed record FraudAiVerdict(
-    int RiskScore,
+    double RiskScore,
     FraudAiRecommendation Recommendation,
     string Reasoning
 );
