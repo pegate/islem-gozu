@@ -46,6 +46,12 @@ dotnet ef database update --project src/IslemGozu.Infrastructure --startup-proje
 dotnet run --project src/IslemGozu.Startup
 ```
 
+## Demo arayüzü
+
+Uygulama çalışırken `http://localhost:5101` adresinde basit bir izleme paneli açılır.
+Riskli işlemleri karar seviyesine göre renklendirir, kural gerekçelerini ve AI
+değerlendirmesini gösterir.
+
 ## Endpoint'ler
 
 | Metot | Adres                | Açıklama                       |

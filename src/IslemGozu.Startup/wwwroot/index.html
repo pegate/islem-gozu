@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İşlem Gözü — Fraud İzleme Paneli</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --red: #f85149;
+    --amber: #d29922;
+    --green: #3fb950;
+    --blue: #58a6ff;
+    --purple: #bc8cff;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 32px 24px 64px;
+    line-height: 1.5;
+  }
+
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px; margin-bottom: 28px;
+    padding-bottom: 20px; border-bottom: 1px solid var(--border);
+  }
+
+  h1 { font-size: 24px; font-weight: 650; letter-spacing: -0.3px; }
+  h1 span { color: var(--blue); }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .actions { display: flex; gap: 10px; }
+
+  button {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 16px; font-size: 13px; font-weight: 550;
+    cursor: pointer; transition: all .15s;
+    font-family: inherit;
+  }
+  button:hover { background: #262c36; border-color: #484f58; }
+  button.primary { background: #1f6feb; border-color: #1f6feb; }
+  button.primary:hover { background: #388bfd; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+  }
+  .stat .n { font-size: 28px; font-weight: 650; line-height: 1.1; }
+  .stat .l { font-size: 12px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: .5px; }
+  .stat.reject .n { color: var(--red); }
+  .stat.review .n { color: var(--amber); }
+  .stat.ai .n { color: var(--purple); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    border-radius: 10px; padding: 18px 20px; margin-bottom: 14px;
+  }
+  .card.reject { border-left-color: var(--red); }
+  .card.review { border-left-color: var(--amber); }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .amount { font-size: 21px; font-weight: 650; }
+  .merchant { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  .right { text-align: right; }
+  .badge {
+    display: inline-block; padding: 4px 11px; border-radius: 20px;
+    font-size: 11px; font-weight: 650; letter-spacing: .5px;
+  }
+  .badge.reject { background: rgba(248,81,73,.15); color: var(--red); border: 1px solid rgba(248,81,73,.3); }
+  .badge.review { background: rgba(210,153,34,.15); color: var(--amber); border: 1px solid rgba(210,153,34,.3); }
+  .score { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+  .meta { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0 12px; font-size: 12px; color: var(--muted); }
+  .meta b { color: var(--text); font-weight: 550; }
+
+  .bar { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin-bottom: 14px; }
+  .bar > div { height: 100%; border-radius: 3px; transition: width .4s; }
+
+  .rule {
+    background: var(--surface2); border-radius: 7px;
+    padding: 10px 13px; margin-bottom: 8px; font-size: 13px;
+  }
+  .rule-id { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 11px; color: var(--blue); }
+  .rule-code { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); margin-left: 8px; }
+  .rule-text { margin-top: 5px; color: #c9d1d9; }
+
+  .ai {
+    background: rgba(188,140,255,.07); border: 1px solid rgba(188,140,255,.2);
+    border-radius: 7px; padding: 12px 14px; margin-top: 12px; font-size: 13px;
+  }
+  .ai-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .ai-title { font-size: 11px; font-weight: 650; color: var(--purple); letter-spacing: .6px; }
+  .ai-rec { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: rgba(255,255,255,.06); }
+  .ai-text { color: #c9d1d9; line-height: 1.55; }
+
+  .empty, .loading { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .err { background: rgba(248,81,73,.1); border: 1px solid rgba(248,81,73,.3); color: var(--red);
+         padding: 14px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; }
+  .toast { color: var(--green); font-size: 13px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>İşlem <span>Gözü</span></h1>
+      <div class="sub">Kartlı ödeme fraud tespit paneli · kural motoru + AI değerlendirme</div>
+    </div>
+    <div class="actions">
+      <button id="seedBtn">Mock Veri Yükle</button>
+      <button id="runBtn" class="primary">Analizi Çalıştır</button>
+    </div>
+  </header>
+
+  <div id="msg"></div>
+  <div id="stats"></div>
+  <div id="list"><div class="empty">Analizi çalıştırarak başlayın.</div></div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const fmtMoney = n => new Intl.NumberFormat('tr-TR',
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
+const fmtDate = s => new Date(s).toLocaleString('tr-TR',
+  { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+const maskCard = c => c.slice(0, 4) + ' •••• •••• ' + c.slice(-4);
+
+const scoreColor = s => s >= 0.7 ? 'var(--red)' : s >= 0.4 ? 'var(--amber)' : 'var(--green)';
+
+function renderStats(data) {
+  const reject = data.transactions.filter(t => t.decision === 'Reject').length;
+  const review = data.transactions.filter(t => t.decision === 'Review').length;
+  const ai     = data.transactions.filter(t => t.aiVerdict).length;
+
+  $('stats').innerHTML = `
+    <div class="stat"><div class="n">${data.suspiciousCount}</div><div class="l">Riskli İşlem</div></div>
+    <div class="stat reject"><div class="n">${reject}</div><div class="l">Reddedildi</div></div>
+    <div class="stat review"><div class="n">${review}</div><div class="l">İncelenmeli</div></div>
+    <div class="stat ai"><div class="n">${ai}</div><div class="l">AI Değerlendirdi</div></div>`;
+}
+
+function renderCard(t) {
+  const cls = t.decision.toLowerCase();
+
+  const rules = t.triggeredRules.map(r => `
+    <div class="rule">
+      <span class="rule-id">${r.ruleId}</span>
+      <span class="rule-code">${r.rejectReasonCode}</span>
+      <div class="rule-text">${r.reason}</div>
+    </div>`).join('');
+
+  const ai = t.aiVerdict ? `
+    <div class="ai">
+      <div class="ai-head">
+        <span class="ai-title">AI DEĞERLENDİRMESİ</span>
+        <span class="ai-rec">${t.aiVerdict.recommendation} · ${t.aiVerdict.riskScore.toFixed(2)}</span>
+      </div>
+      <div class="ai-text">${t.aiVerdict.reasoning}</div>
+    </div>` : '';
+
+  return `
+    <div class="card ${cls}">
+      <div class="card-top">
+        <div>
+          <div class="amount">${fmtMoney(t.amount)} <span style="font-size:14px;color:var(--muted)">${t.country === 'TR' ? 'TRY' : 'EUR'}</span></div>
+          <div class="merchant">${t.merchantName}</div>
+        </div>
+        <div class="right">
+          <span class="badge ${cls}">${t.decision === 'Reject' ? 'REDDEDİLDİ' : 'İNCELENMELİ'}</span>
+          <div class="score">risk ${t.riskScore.toFixed(2)}</div>
+        </div>
+      </div>
+
+      <div class="meta">
+        <span>Kart <b>${maskCard(t.cardNumber)}</b></span>
+        <span>Ülke <b>${t.country}</b></span>
+        <span>Tarih <b>${fmtDate(t.transactionDate)}</b></span>
+        <span>ID <b>#${t.transactionId}</b></span>
+      </div>
+
+      <div class="bar"><div style="width:${t.riskScore * 100}%;background:${scoreColor(t.riskScore)}"></div></div>
+
+      ${rules}
+      ${ai}
+    </div>`;
+}
+
+async function analyze() {
+  $('runBtn').disabled = true;
+  $('msg').innerHTML = '';
+  $('list').innerHTML = '<div class="loading">Analiz çalışıyor, AI değerlendirmesi biraz sürebilir…</div>';
+
+  try {
+    const res = await fetch('/api/fraud/analyze');
+    if (!res.ok) throw new Error('Sunucu hatası: ' + res.status);
+    const data = await res.json();
+
+    renderStats(data);
+    $('list').innerHTML = data.transactions.length
+      ? data.transactions.map(renderCard).join('')
+      : '<div class="empty">Riskli işlem bulunamadı.</div>';
+  } catch (e) {
+    $('stats').innerHTML = '';
+    $('list').innerHTML = '';
+    $('msg').innerHTML = `<div class="err">${e.message}</div>`;
+  } finally {
+    $('runBtn').disabled = false;
+  }
+}
+
+async function seed() {
+  $('seedBtn').disabled = true;
+  try {
+    const res = await fetch('/api/seed', { method: 'POST' });
+    const data = await res.json();
+    $('msg').innerHTML = `<div class="toast">${data.message}${data.insertedCount ? ' (' + data.insertedCount + ' kayıt)' : ''}</div>`;
+  } catch (e) {
+    $('msg').innerHTML = `<div class="err">${e.message}</div>`;
+  } finally {
+    $('seedBtn').disabled = false;
+  }
+}
+
+$('runBtn').onclick = analyze;
+$('seedBtn').onclick = seed;
+</script>
+</body>
+</html>
