@@ -10,5 +10,6 @@ public enum FraudAiRecommendation
 public sealed record FraudAiVerdict(
     double RiskScore,
     FraudAiRecommendation Recommendation,
-    string Reasoning
+    string Reasoning,
+    bool Succeeded = true
 );

@@ -117,13 +117,15 @@ public sealed class LlmFraudAiAnalyzer : IFraudAiAnalyzer
         }
         catch (OperationCanceledException)
         {
+            Console.WriteLine(">>> AI TIMEOUT");
             return new FraudAiVerdict(NeutralScore, FraudAiRecommendation.Uncertain,
-                "AI zaman asimina ugradi, degerlendirme yapilamadi.");
+                "AI zaman asimina ugradi, degerlendirme yapilamadi.", false);
         }
         catch (Exception ex)
         {
+            Console.WriteLine($">>> AI HATA: {ex.GetType().Name} — {ex.Message}");
             return new FraudAiVerdict(NeutralScore, FraudAiRecommendation.Uncertain,
-                $"AI servisine ulasilamadi ({ex.GetType().Name}).");
+                $"AI servisine ulasilamadi ({ex.GetType().Name}).", false);
         }
     }
 

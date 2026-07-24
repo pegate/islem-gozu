@@ -29,4 +29,10 @@ public class TransactionRepository : ITransactionRepository
             .Take(limit)
             .ToListAsync();
     }
+
+    public async Task AddAsync(Transaction transaction)
+    {
+        _context.Transactions.Add(transaction);
+        await _context.SaveChangesAsync();
+    }
 }

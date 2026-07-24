@@ -20,6 +20,7 @@ public class ModuleInstaller : IModuleInstaller
 
         services.AddScoped<ITransactionSeeder, TransactionSeeder>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IAiVerdictRepository, AiVerdictRepository>();
 
         // ---- AI (OpenAI-uyumlu saglayici) ----
         var apiKey = configuration["Ai:ApiKey"]!;

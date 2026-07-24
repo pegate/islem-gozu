@@ -15,9 +15,9 @@ public class FraudController : ControllerBase
     }
 
     [HttpGet("analyze")]
-    public async Task<IActionResult> Analyze()
+    public async Task<IActionResult> Analyze([FromQuery] bool skipAi = false)
     {
-        var results = await _analysisService.AnalyzeAllAsync();
+        var results = await _analysisService.AnalyzeAllAsync(skipAi);
 
         return Ok(new
         {

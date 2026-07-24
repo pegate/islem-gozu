@@ -10,10 +10,15 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<TransactionAiVerdict> AiVerdicts => Set<TransactionAiVerdict>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Transaction>()
             .HasIndex(t => new { t.CardNumber, t.TransactionDate });
+
+        modelBuilder.Entity<TransactionAiVerdict>()
+            .HasIndex(v => v.TransactionId)
+            .IsUnique();
     }
 }
