@@ -6,4 +6,7 @@
     <Project Path="src/IslemGozu.Startup/IslemGozu.Startup.csproj" />
     <Project Path="src/IslemGozu.WebApi/IslemGozu.WebApi.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IslemGozu.Tests/IslemGozu.Tests.csproj" />
+  </Folder>
 </Solution>
