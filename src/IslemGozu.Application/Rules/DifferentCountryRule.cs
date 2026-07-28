@@ -1,3 +1,4 @@
+using IslemGozu.Application.Geo;
 using IslemGozu.Application.Interfaces;
 using IslemGozu.Domain.Entities;
 
@@ -10,27 +11,57 @@ public class DifferentCountryRule : IFraudRule
     private const int MaxLookbackHours = 24;
     private const double UnknownCountryScore = 0.5;
 
+    // Oran esikleri: gecen sure / gereken sure. Kucukse fiziksel olarak imkansiz.
+    private const double ImpossibleRatio = 0.5;   // gerekenin yarisindan az
+    private const double VeryHardRatio = 1.0;     // gereken sureden kisa
+    private const double TightRatio = 1.2;        // ancak yetisir
+    private const double SnugRatio = 1.6;         // yetisir ama sikisik
+
+    // Her banda karsilik gelen risk skoru
+    private const double ImpossibleScore = 1.0;
+    private const double VeryHardScore = 0.75;
+    private const double TightScore = 0.5;
+    private const double SnugScore = 0.3;
     public FraudCheckResult Evaluate(Transaction transaction, IEnumerable<Transaction> cardHistory)
     {
         var windowStart = transaction.TransactionDate.AddHours(-MaxLookbackHours);
 
-        // Farkli ulkedeki EN YAKIN onceki islemi bul
-        var previousAbroad = cardHistory
+        // Penceredeki TUM farkli-ulke islemleri (sadece en sonuncu degil)
+        var abroadTransactions = cardHistory
             .Where(t => t.Id != transaction.Id &&
                         t.TransactionDate >= windowStart &&
                         t.TransactionDate <= transaction.TransactionDate &&
                         t.Country != transaction.Country)
-            .OrderByDescending(t => t.TransactionDate)
-            .FirstOrDefault();
+            .ToList();
 
-        if (previousAbroad is null)
+        if (abroadTransactions.Count == 0)
         {
             return FraudCheckResult.Empty;
         }
 
-        var elapsedHours = (transaction.TransactionDate - previousAbroad.TransactionDate).TotalHours;
+        // Her yabanci islem icin ayri ayri risk hesapla, EN YUKSEGINI al.
+        // Boylece "TR -> DE -> FR" zincirinde en imkansiz sicrama yakalanir.
+        FraudCheckResult worst = FraudCheckResult.Empty;
+
+        foreach (var previous in abroadTransactions)
+        {
+            var result = EvaluatePair(transaction, previous);
+
+            if (result.RiskScore > worst.RiskScore)
+            {
+                worst = result;
+            }
+        }
+
+        return worst;
+    }
+
+    // Bir islem cifti (simdiki + gecmisteki yabanci islem) icin risk hesaplar.
+    private FraudCheckResult EvaluatePair(Transaction transaction, Transaction previous)
+    {
+        var elapsedHours = (transaction.TransactionDate - previous.TransactionDate).TotalHours;
         var requiredHours = CountryTravelTime.GetMinimumTravelHours(
-            previousAbroad.Country, transaction.Country);
+            previous.Country, transaction.Country);
 
         // Ulkelerden biri tabloda yoksa hesap yapamayiz - temkinli davranip insana birak
         if (requiredHours is null)
@@ -38,21 +69,20 @@ public class DifferentCountryRule : IFraudRule
             return FraudCheckResult.Suspicious(
                 RuleId,
                 "UNKNOWN_COUNTRY_DISTANCE",
-                $"Kart {elapsedHours:F1} saat once {previousAbroad.Country} ulkesindeydi, " +
+                $"Kart {elapsedHours:F1} saat once {previous.Country} ulkesindeydi, " +
                 $"simdi {transaction.Country}. Bu ulkeler icin seyahat suresi hesaplanamadi.",
                 UnknownCountryScore);
         }
 
-        // Gecen sure / gereken sure. 1'in altinda ise fiziksel olarak yetismesi zor.
         var ratio = elapsedHours / requiredHours.Value;
 
         var score = ratio switch
         {
-            < 0.5 => 1.0,    // imkansiz: gerekenin yarisindan az surede
-            < 1.0 => 0.75,   // cok zor: gereken sureden kisa
-            <= 1.2 => 0.5,   // sinirda: ancak yetisir
-            <= 1.6 => 0.3,   // yetisir ama sikisik
-            _ => 0.0         // rahat yetisir, normal seyahat
+            < ImpossibleRatio => ImpossibleScore,
+            < VeryHardRatio => VeryHardScore,
+            <= TightRatio => TightScore,
+            <= SnugRatio => SnugScore,
+            _ => 0.0
         };
 
         if (score == 0.0)
@@ -63,7 +93,7 @@ public class DifferentCountryRule : IFraudRule
         return FraudCheckResult.Suspicious(
             RuleId,
             "DIFFERENT_COUNTRY_SHORT_TIME",
-            $"Kart {elapsedHours:F1} saat once {previousAbroad.Country} ulkesindeydi, " +
+            $"Kart {elapsedHours:F1} saat once {previous.Country} ulkesindeydi, " +
             $"simdi {transaction.Country}. Bu mesafe icin en az {requiredHours.Value:F1} saat gerekiyor.",
             score);
     }

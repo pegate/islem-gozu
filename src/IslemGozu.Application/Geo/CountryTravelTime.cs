@@ -1,4 +1,4 @@
-namespace IslemGozu.Application.Rules;
+namespace IslemGozu.Application.Geo;
 
 public static class CountryTravelTime
 {
