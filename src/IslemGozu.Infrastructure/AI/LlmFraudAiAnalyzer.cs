@@ -69,27 +69,8 @@ public sealed class LlmFraudAiAnalyzer : IFraudAiAnalyzer
             Bu işlemi değerlendir.
             """;
 
-        // AI'in cagirabilecegi arac. Kart numarasi disaridan gelmiyor; bu islemin
-        // kartina kilitli (closure). Boylece AI baska bir kartin verisini isteyemez.
         var cardNumber = transaction.CardNumber;
-
-        var getCardHistory = AIFunctionFactory.Create(
-            async () =>
-            {
-                var history = await _repository.GetByCardAsync(cardNumber);
-
-                if (history.Count == 0)
-                {
-                    return "Bu kart icin gecmis islem bulunamadi.";
-                }
-
-                var lines = history.Select(t =>
-                    $"{t.TransactionDate:yyyy-MM-dd HH:mm} | {t.Amount:F2} {t.Currency} | {t.Country} | {t.MerchantName}");
-
-                return string.Join("\n", lines);
-            },
-            name: "get_card_history",
-            description: "Degerlendirilen kartin son islemlerini getirir: tarih, tutar, para birimi, ulke ve uye is yeri. Kartin normal harcama aliskanligini anlamak icin kullan.");
+        var getCardHistory = CardHistoryTool.Create(_repository, cardNumber);
 
         var messages = new List<ChatMessage>
         {
