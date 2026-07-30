@@ -10,7 +10,7 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<Transaction> Transactions => Set<Transaction>();
-    public DbSet<TransactionAiVerdict> AiVerdicts => Set<TransactionAiVerdict>();
+    public DbSet<TransactionAiVerdict> TransactionAiVerdicts => Set<TransactionAiVerdict>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

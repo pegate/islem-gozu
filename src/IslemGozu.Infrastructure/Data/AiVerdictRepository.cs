@@ -15,13 +15,13 @@ public class AiVerdictRepository : IAiVerdictRepository
 
     public async Task<TransactionAiVerdict?> GetByTransactionIdAsync(int transactionId)
     {
-        return await _context.AiVerdicts
+        return await _context.TransactionAiVerdicts
             .FirstOrDefaultAsync(v => v.TransactionId == transactionId);
     }
 
     public async Task SaveAsync(TransactionAiVerdict verdict)
     {
-        _context.AiVerdicts.Add(verdict);
+        _context.TransactionAiVerdicts.Add(verdict);
         await _context.SaveChangesAsync();
     }
 }

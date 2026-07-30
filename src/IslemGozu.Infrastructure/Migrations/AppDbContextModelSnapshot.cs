@@ -95,7 +95,7 @@ namespace IslemGozu.Infrastructure.Migrations
                     b.HasIndex("TransactionId")
                         .IsUnique();
 
-                    b.ToTable("AiVerdicts");
+                    b.ToTable("TransactionAiVerdicts");
                 });
 #pragma warning restore 612, 618
         }
