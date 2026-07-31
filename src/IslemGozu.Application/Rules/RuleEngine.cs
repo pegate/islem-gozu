@@ -5,9 +5,9 @@ namespace IslemGozu.Application.Rules;
 
 public class RuleEngine : IRuleEngine
 {
-    private readonly IEnumerable<IFraudRule> _rules;
+    private readonly IEnumerable<IFraudRule> _rules; 
 
-    public RuleEngine(IEnumerable<IFraudRule> rules)
+    public RuleEngine(IEnumerable<IFraudRule> rules) // ***
     {
         _rules = rules;
     }

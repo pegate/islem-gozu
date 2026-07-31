@@ -9,7 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 IModuleInstaller installer = new ModuleInstaller();
 installer.Install(builder.Services, builder.Configuration);
 
-// Fraud kurallari - yeni kural eklerken sadece buraya bir satir eklenecek
+// Fraud kurallari (yeni kural eklerken sadece buraya bir satir eklenecek)
 builder.Services.AddScoped<IFraudRule, DifferentCountryRule>();
 builder.Services.AddScoped<IFraudRule, HighAmountRule>();
 builder.Services.AddScoped<IFraudRule, RapidTransactionRule>();

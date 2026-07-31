@@ -57,7 +57,7 @@ public class DifferentCountryRule : IFraudRule
     }
 
     // Bir islem cifti (simdiki + gecmisteki yabanci islem) icin risk hesaplar.
-    private FraudCheckResult EvaluatePair(Transaction transaction, Transaction previous)
+    private FraudCheckResult EvaluatePair(Transaction transaction, Transaction previous) // ***
     {
         var elapsedHours = (transaction.TransactionDate - previous.TransactionDate).TotalHours;
         var requiredHours = CountryTravelTime.GetMinimumTravelHours(
@@ -74,7 +74,7 @@ public class DifferentCountryRule : IFraudRule
                 UnknownCountryScore);
         }
 
-        var ratio = elapsedHours / requiredHours.Value;
+        var ratio = elapsedHours / requiredHours.Value; // Geçen süre / Gereken Süre
 
         var score = ratio switch
         {

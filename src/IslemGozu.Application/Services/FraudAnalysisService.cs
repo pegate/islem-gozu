@@ -28,17 +28,16 @@ public class FraudAnalysisService : IFraudAnalysisService
     public async Task<List<SuspiciousTransactionDto>> AnalyzeAllAsync(bool skipAi = false)
     {
         var fromDate = DateTime.Now.AddDays(-LookbackDays);
-        var recentTransactions = await _repository.GetSinceAsync(fromDate);
+        var recentTransactions = await _repository.GetSinceAsync(fromDate); // ***
         var suspiciousList = new List<SuspiciousTransactionDto>();
 
         foreach (var cardGroup in recentTransactions.GroupBy(t => t.CardNumber))
         {
             foreach (var transaction in cardGroup)
             {
-                var triggered = _ruleEngine.Evaluate(transaction, cardGroup).ToList();
-
-                var combinedScore = FraudDecisionPolicy.CombineScores(triggered);
-                var decision = FraudDecisionPolicy.Decide(combinedScore);
+                var triggered = _ruleEngine.Evaluate(transaction, cardGroup).ToList(); // ***
+                var combinedScore = FraudDecisionPolicy.CombineScores(triggered); 
+                var decision = FraudDecisionPolicy.Decide(combinedScore); // ***
 
                 // Karar "Approve" ise (risk düşük) listeye ekleme, sadece riskli olanları raporla
                 if (decision == FraudDecision.Approve)
@@ -62,7 +61,7 @@ public class FraudAnalysisService : IFraudAnalysisService
                 // Sadece Review (gri alan) olanları AI'a sor. Reject zaten kesin.
                 if (decision == FraudDecision.Review && !skipAi)
                 {
-                    dto.AiVerdict = await GetOrCreateVerdictAsync(dto);
+                    dto.AiVerdict = await GetOrCreateVerdictAsync(dto); //***
                 }
 
                 suspiciousList.Add(dto);
@@ -113,13 +112,14 @@ public class FraudAnalysisService : IFraudAnalysisService
 
         if (stored is not null)
         {
+            // Kayıt varsa onu kullan — AI'a HİÇ gitme
             Enum.TryParse<FraudAiRecommendation>(stored.Recommendation, out var rec);
             return new FraudAiVerdict(stored.RiskScore, rec, stored.Reasoning);
         }
-
+        // Kayıt yoksa AI'a sor
         var verdict = await _aiAnalyzer.AnalyzeAsync(dto);
 
-        // Basarisiz cagriyi kaydetme; gecici bir hatayi kalici hale getirmeyelim
+        // Basarisiz cagriyi kaydetmeyelim ki gecici bir hatayi kalici hale getirmeyelim
         if (verdict.Succeeded)
         {
             await _verdictRepository.SaveAsync(new TransactionAiVerdict
